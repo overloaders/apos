@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Unit;
+use App\Traits\ExcelExportable;
 use Illuminate\Http\Request;
 use App\Services\ActivityLogger;
 
 class UnitController extends Controller
 {
+    use ExcelExportable;
     public function index(Request $request)
     {
         $query = Unit::query();
@@ -45,6 +47,28 @@ class UnitController extends Controller
 
         return redirect()->route('master.units.index')
             ->with('success', 'Satuan berhasil disimpan.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $query = Unit::withCount('products');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', "%{$request->search}%");
+        }
+
+        $query->orderBy('name', 'asc')->orderBy('id');
+
+        return $this->exportFromQuery($query,
+            ['Nama Satuan', 'Simbol', 'Jumlah Produk', 'Status'],
+            'export_satuan_' . now()->format('Ymd_His'),
+            fn($u) => [
+                $u->name,
+                $u->symbol ?? '-',
+                $u->products_count ?? 0,
+                $u->is_active ? 'Aktif' : 'Nonaktif',
+            ]
+        );
     }
 
     public function destroy(Unit $unit)

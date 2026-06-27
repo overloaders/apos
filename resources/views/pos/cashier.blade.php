@@ -1037,8 +1037,8 @@
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
                 </div>
                 <div class="modal-body">
-                    <div id="scanner" class="mb-2"></div>
-                    <div class="text-center text-muted small mb-2" id="scannerStatus">Arahkan kamera ke barcode</div>
+                    <div id="scanner" style="width:100%;min-height:240px;" class="mb-2 bg-dark rounded"></div>
+                    <div class="text-center text-muted small mb-2" id="scannerStatus">Mempersiapkan kamera...</div>
                     <hr>
                     <div class="input-group input-group-sm">
                         <input type="text" id="manualBarcode" class="form-control" placeholder="Atau ketik barcode..." autocomplete="off">
@@ -1068,25 +1068,32 @@
         function startScanner() {
             if (scannerRunning) return;
             var el = document.getElementById('scanner');
-            if (!el) return;
-            scannerInstance = new Html5Qrcode("scanner");
+            if (!el) { $('#scannerStatus').text('Elemen scanner tidak ditemukan.'); return; }
             scannerRunning = true;
             $('#scannerStatus').text('Mengakses kamera...');
-            scannerInstance.start(
-                { facingMode: "environment" },
-                { fps: 10, qrbox: { width: 250, height: 150 } },
-                function(decodedText) {
-                    $('#scannerStatus').text('Barcode terdeteksi!');
-                    stopScanner();
-                    lookupBarcode(decodedText);
-                },
-                function(errorMessage) {
-                    // ignore scan errors
-                }
-            ).catch(function(err) {
-                $('#scannerStatus').text('Kamera tidak tersedia. Gunakan input manual.');
+            try {
+                scannerInstance = new Html5Qrcode("scanner");
+                scannerInstance.start(
+                    { facingMode: "environment" },
+                    { fps: 10, qrbox: { width: 250, height: 150 } },
+                    function(decodedText) {
+                        $('#scannerStatus').text('Barcode terdeteksi!');
+                        stopScanner();
+                        lookupBarcode(decodedText);
+                    },
+                    function(errorMessage) {
+                        // ignore scan errors
+                    }
+                ).catch(function(err) {
+                    console.error('Scanner start error:', err);
+                    $('#scannerStatus').text('Kamera tidak tersedia. Gunakan input manual.');
+                    scannerRunning = false;
+                });
+            } catch(e) {
+                console.error('Html5Qrcode init error:', e);
+                $('#scannerStatus').text('Gagal memuat scanner. Gunakan input manual.');
                 scannerRunning = false;
-            });
+            }
         }
 
         function stopScanner() {
@@ -1101,7 +1108,7 @@
             if (!barcode || !barcode.trim()) return;
             var code = barcode.trim();
             $('#scannerResult').html('<span class="text-muted">Mencari <strong>' + code + '</strong>...</span>');
-            $.get('{{ route("api.products.barcode", "") }}/' + encodeURIComponent(code), function(product) {
+            $.get('{{ route("api.products.barcode", "") }}' + encodeURIComponent(code), function(product) {
                 if (scannerCallback) {
                     scannerCallback(product);
                     $('#scannerModal').modal('hide');

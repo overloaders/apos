@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
+use App\Traits\ExcelExportable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use App\Services\ActivityLogger;
 
 class BrandController extends Controller
 {
+    use ExcelExportable;
     public function index(Request $request)
     {
         $query = Brand::query();
@@ -47,6 +49,28 @@ class BrandController extends Controller
 
         return redirect()->route('master.brands.index')
             ->with('success', 'Merek berhasil disimpan.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $query = Brand::withCount('products');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', "%{$request->search}%");
+        }
+
+        $query->orderBy('name', 'asc')->orderBy('id');
+
+        return $this->exportFromQuery($query,
+            ['Nama Merek', 'Deskripsi', 'Jumlah Produk', 'Status'],
+            'export_merek_' . now()->format('Ymd_His'),
+            fn($b) => [
+                $b->name,
+                $b->description ?? '-',
+                $b->products_count ?? 0,
+                $b->is_active ? 'Aktif' : 'Nonaktif',
+            ]
+        );
     }
 
     public function destroy(Brand $brand)

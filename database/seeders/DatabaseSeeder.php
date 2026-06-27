@@ -15,13 +15,13 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // Roles
+        // Roles — pakai array biasa, 'permissions' => array cast di model otomatis handle JSON
         $roles = [
-            ['name' => 'Administrator', 'slug' => 'admin', 'permissions' => json_encode(['*'])],
-            ['name' => 'Manager', 'slug' => 'manager', 'permissions' => json_encode(['reports.view', 'reports.export', 'settings.manage', 'expenses.approve', 'stock.approve'])],
-            ['name' => 'Kasir', 'slug' => 'kasir', 'permissions' => json_encode(['pos.access', 'sales.view', 'members.view', 'members.create'])],
-            ['name' => 'Gudang', 'slug' => 'gudang', 'permissions' => json_encode(['stock.manage', 'purchasing.manage', 'receiving.manage'])],
-            ['name' => 'Purchasing', 'slug' => 'purchasing', 'permissions' => json_encode(['purchasing.manage', 'suppliers.manage'])],
+            ['name' => 'Administrator', 'slug' => 'admin', 'permissions' => ['*']],
+            ['name' => 'Manager', 'slug' => 'manager', 'permissions' => ['reports.view', 'reports.export', 'settings.manage', 'expenses.approve', 'stock.approve']],
+            ['name' => 'Kasir', 'slug' => 'kasir', 'permissions' => ['pos.access', 'sales.view', 'members.view', 'members.create']],
+            ['name' => 'Gudang', 'slug' => 'gudang', 'permissions' => ['stock.manage', 'purchasing.manage', 'receiving.manage']],
+            ['name' => 'Purchasing', 'slug' => 'purchasing', 'permissions' => ['purchasing.manage', 'suppliers.manage']],
         ];
 
         foreach ($roles as $role) {
@@ -92,23 +92,20 @@ class DatabaseSeeder extends Seeder
         }
 
         // Default company settings
-        $settings = [
-            'company_name' => 'POS Supermarket',
-            'company_address' => 'Jl. Raya Utama No. 123, Kota',
-            'company_phone' => '021-1234567',
-            'company_email' => 'info@supermarket.com',
-            'company_npwp' => '01.234.567.8-901.000',
-            'tax_rate' => '11',
-            'currency' => 'Rp',
-            'receipt_footer' => 'Terima kasih atas kunjungan Anda!',
-            'receipt_width' => '80',
-        ];
-
-        foreach ($settings as $key => $value) {
-            DB::table('company_settings')->updateOrInsert(
-                ['key' => $key],
-                ['value' => $value, 'type' => 'text', 'updated_at' => now(), 'created_at' => now()]
-            );
-        }
+        DB::table('company_settings')->updateOrInsert(
+            ['id' => 1],
+            [
+                'company_name' => 'POS Supermarket',
+                'phone' => '021-1234567',
+                'email' => 'info@supermarket.com',
+                'address' => 'Jl. Raya Utama No. 123, Kota',
+                'city' => 'Jakarta',
+                'npwp' => '01.234.567.8-901.000',
+                'tax_rate' => 11,
+                'receipt_footer' => 'Terima kasih atas kunjungan Anda!',
+                'updated_at' => now(),
+                'created_at' => now(),
+            ]
+        );
     }
 }

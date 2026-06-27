@@ -12,6 +12,7 @@ use App\Models\Stock;
 use App\Models\Promotion;
 use App\Models\GiftCard;
 use App\Models\CompanySetting;
+use App\Helpers\DashboardCache;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -240,6 +241,8 @@ class CashierController extends Controller
             app(ActivityLogger::class)->log('pos_sale', $sale, "Melakukan penjualan {$sale->code}");
 
             DB::commit();
+
+            DashboardCache::clear();
 
             return response()->json([
                 'success' => true,

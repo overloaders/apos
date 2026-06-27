@@ -47,7 +47,7 @@ class UserController extends Controller
             'expenses.approve' => 'Menyetujui Pengeluaran',
             'reports.view' => 'Melihat Laporan',
             'reports.export' => 'Mengekspor Laporan (CSV / Print)',
-            'settings.manage' => 'Mengelola Pengaturan (Profil Perusahaan, User)',
+            'settings.manage' => 'Mengelola Pengaturan (Profil Perusahaan, User, Role)',
             'suppliers.manage' => 'Mengelola Supplier',
         ];
 

@@ -17,19 +17,18 @@ use App\Models\Warehouse;
 use App\Models\Supplier;
 use App\Models\PurchaseReturn;
 use App\Models\PurchaseReceiving;
+use App\Models\ExpenseCategory;
+use App\Traits\ExcelExportable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Response;
 use Carbon\Carbon;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 class ReportController extends Controller
 {
+    use ExcelExportable;
     public function sales(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $query = Sale::with(['member', 'user', 'items.product'])
             ->where('status', 'completed')
@@ -123,8 +122,7 @@ class ReportController extends Controller
 
     public function salesPrint(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $sales = Sale::with(['member', 'user', 'items.product'])
             ->where('status', 'completed')
@@ -185,41 +183,29 @@ class ReportController extends Controller
             ->orderBy('created_at')
             ->get();
 
-        $filename = "laporan_penjualan_{$dateFrom}_{$dateTo}.csv";
-        $headers = [
-            'Content-Type' => 'text/csv',
-            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
-        ];
+        $headers = ['Kode', 'Tanggal', 'Member', 'Subtotal', 'Diskon', 'Pajak', 'Total', 'Bayar', 'Kembali', 'Status'];
+        $rows = [];
+        foreach ($sales as $sale) {
+            $rows[] = [
+                $sale->code,
+                $sale->created_at->format('d/m/Y H:i'),
+                $sale->member ? $sale->member->name : '-',
+                $sale->subtotal,
+                $sale->discount_amount,
+                $sale->tax_amount,
+                $sale->total,
+                $sale->amount_paid,
+                $sale->change_amount,
+                $sale->status,
+            ];
+        }
 
-        $callback = function () use ($sales) {
-            $file = fopen('php://output', 'w');
-            fputcsv($file, ['Kode', 'Tanggal', 'Member', 'Subtotal', 'Diskon', 'Pajak', 'Total', 'Bayar', 'Kembali', 'Status']);
-
-            foreach ($sales as $sale) {
-                fputcsv($file, [
-                    $sale->code,
-                    $sale->created_at->format('d/m/Y H:i'),
-                    $sale->member ? $sale->member->name : '-',
-                    $sale->subtotal,
-                    $sale->discount_amount,
-                    $sale->tax_amount,
-                    $sale->total,
-                    $sale->amount_paid,
-                    $sale->change_amount,
-                    $sale->status,
-                ]);
-            }
-
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return $this->exportCsv($headers, $rows, "laporan_penjualan_{$dateFrom}_{$dateTo}");
     }
 
     public function purchases(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $query = PurchaseOrder::with(['supplier', 'items.product'])
             ->withCount('items')
@@ -297,8 +283,7 @@ class ReportController extends Controller
 
     public function purchasesPrint(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $query = PurchaseOrder::with(['supplier', 'items.product'])
             ->withCount('items')
@@ -461,40 +446,10 @@ class ReportController extends Controller
 
     public function profit(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
-        $totalRevenue = Sale::where('status', 'completed')
-            ->whereDate('sale_date', '>=', $dateFrom)
-            ->whereDate('sale_date', '<=', $dateTo)
-            ->sum('total');
-
-        $productSales = Sale::where('status', 'completed')
-            ->whereDate('sale_date', '>=', $dateFrom)
-            ->whereDate('sale_date', '<=', $dateTo)
-            ->sum('subtotal');
-
-        $totalDiscount = Sale::where('status', 'completed')
-            ->whereDate('sale_date', '>=', $dateFrom)
-            ->whereDate('sale_date', '<=', $dateTo)
-            ->sum('discount_amount');
-
-        $totalCOGS = SaleItem::whereHas('sale', function ($q) use ($dateFrom, $dateTo) {
-                $q->where('status', 'completed')
-                    ->whereDate('sale_date', '>=', $dateFrom)
-                    ->whereDate('sale_date', '<=', $dateTo);
-            })
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
-            ->sum(DB::raw('sale_items.quantity * products.cost_price'));
-
-        $totalExpenses = Expense::where('status', 'approved')
-            ->whereDate('expense_date', '>=', $dateFrom)
-            ->whereDate('expense_date', '<=', $dateTo)
-            ->sum('amount');
-
-        $grossProfit = $totalRevenue - $totalCOGS;
-        $netProfit = $grossProfit - $totalExpenses;
-        $margin = $totalRevenue > 0 ? ($netProfit / $totalRevenue) * 100 : 0;
+        $profitData = $this->getProfitData($dateFrom, $dateTo);
+        extract($profitData);
 
         $dailySales = Sale::where('status', 'completed')
             ->whereDate('sale_date', '>=', $dateFrom)
@@ -568,46 +523,10 @@ class ReportController extends Controller
 
     public function profitPrint(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
-        $totalRevenue = Sale::where('status', 'completed')
-            ->whereDate('sale_date', '>=', $dateFrom)
-            ->whereDate('sale_date', '<=', $dateTo)
-            ->sum('total');
-
-        $totalCOGS = SaleItem::whereHas('sale', function ($q) use ($dateFrom, $dateTo) {
-                $q->where('status', 'completed')
-                    ->whereDate('sale_date', '>=', $dateFrom)
-                    ->whereDate('sale_date', '<=', $dateTo);
-            })
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
-            ->sum(DB::raw('sale_items.quantity * products.cost_price'));
-
-        $totalExpenses = Expense::where('status', 'approved')
-            ->whereDate('expense_date', '>=', $dateFrom)
-            ->whereDate('expense_date', '<=', $dateTo)
-            ->sum('amount');
-
-        $productSales = Sale::where('status', 'completed')
-            ->whereDate('sale_date', '>=', $dateFrom)
-            ->whereDate('sale_date', '<=', $dateTo)
-            ->sum('subtotal');
-
-        $totalDiscount = Sale::where('status', 'completed')
-            ->whereDate('sale_date', '>=', $dateFrom)
-            ->whereDate('sale_date', '<=', $dateTo)
-            ->sum('discount_amount');
-
-        $grossProfit = $totalRevenue - $totalCOGS;
-        $netProfit = $grossProfit - $totalExpenses;
-        $margin = $totalRevenue > 0 ? ($netProfit / $totalRevenue) * 100 : 0;
-
-        $stockAdjustment = Expense::where('status', 'approved')
-            ->whereHas('expenseCategory', fn($q) => $q->where('name', 'Selisih Stok'))
-            ->whereDate('expense_date', '>=', $dateFrom)
-            ->whereDate('expense_date', '<=', $dateTo)
-            ->sum('amount');
+        $profitData = $this->getProfitData($dateFrom, $dateTo);
+        extract($profitData);
 
         $settings = CompanySetting::instance();
 
@@ -620,8 +539,7 @@ class ReportController extends Controller
 
     public function movingStock(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         // Hitung total terjual per produk dalam periode
         $soldQty = SaleItem::select(
@@ -701,8 +619,7 @@ class ReportController extends Controller
 
     public function movingStockPrint(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $soldQty = SaleItem::select(
                 'product_id',
@@ -763,8 +680,7 @@ class ReportController extends Controller
 
     public function purchaseReturns(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $query = PurchaseReturn::with(['purchaseOrder', 'supplier', 'items.product', 'user']);
 
@@ -835,8 +751,7 @@ class ReportController extends Controller
 
     public function purchaseReturnsPrint(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $query = PurchaseReturn::with(['purchaseOrder', 'supplier', 'items.product', 'user']);
 
@@ -870,8 +785,7 @@ class ReportController extends Controller
 
     public function purchaseReceivings(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $query = PurchaseReceiving::with(['purchaseOrder.supplier', 'warehouse', 'items.product', 'user'])
             ->whereDate('receiving_date', '>=', $dateFrom)
@@ -927,8 +841,7 @@ class ReportController extends Controller
 
     public function purchaseReceivingsPrint(Request $request)
     {
-        $dateFrom = $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d');
-        $dateTo = $request->date_to ?? Carbon::now()->format('Y-m-d');
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
 
         $query = PurchaseReceiving::with(['purchaseOrder.supplier', 'warehouse', 'items.product', 'user'])
             ->whereDate('receiving_date', '>=', $dateFrom)
@@ -1007,23 +920,18 @@ class ReportController extends Controller
             $allProducts = Product::with(['category', 'unit'])->where('is_active', true)
                 ->when($categoryId, fn($q) => $q->where('category_id', $categoryId))
                 ->orderBy('name')->get();
-            $filename = "laporan_margin_produk.csv";
-            $headers = ['Content-Type' => 'text/csv', 'Content-Disposition' => "attachment; filename=\"{$filename}\""];
-            $callback = function () use ($allProducts) {
-                $file = fopen('php://output', 'w');
-                fputcsv($file, ['Kode', 'Nama Produk', 'Kategori', 'Harga Modal', 'Harga Jual', 'Harga Member', 'Margin (Rp)', 'Margin (%)']);
-                foreach ($allProducts as $p) {
-                    $marginAmount = ($p->selling_price ?? 0) - ($p->cost_price ?? 0);
-                    $marginPercent = $p->cost_price > 0 ? round(($marginAmount / $p->cost_price) * 100, 2) : 0;
-                    fputcsv($file, [
-                        $p->code, $p->name, $p->category->name ?? '-',
-                        $p->cost_price ?? 0, $p->selling_price ?? 0, $p->member_price ?? 0,
-                        $marginAmount, $marginPercent . '%',
-                    ]);
-                }
-                fclose($file);
-            };
-            return response()->stream($callback, 200, $headers);
+            $csvHeaders = ['Kode', 'Nama Produk', 'Kategori', 'Harga Modal', 'Harga Jual', 'Harga Member', 'Margin (Rp)', 'Margin (%)'];
+            $rows = [];
+            foreach ($allProducts as $p) {
+                $marginAmount = ($p->selling_price ?? 0) - ($p->cost_price ?? 0);
+                $marginPercent = $p->cost_price > 0 ? round(($marginAmount / $p->cost_price) * 100, 2) : 0;
+                $rows[] = [
+                    $p->code, $p->name, $p->category->name ?? '-',
+                    $p->cost_price ?? 0, $p->selling_price ?? 0, $p->member_price ?? 0,
+                    $marginAmount, $marginPercent . '%',
+                ];
+            }
+            return $this->exportCsv($csvHeaders, $rows, 'laporan_margin_produk');
         }
 
         return view('reports.product-margin', compact('products', 'categories', 'dateFrom', 'dateTo'));
@@ -1065,64 +973,478 @@ class ReportController extends Controller
         }
 
         if ($request->export === 'csv') {
-            $filename = "laporan_ppn_{$month}.csv";
-            $responseHeaders = ['Content-Type' => 'text/csv', 'Content-Disposition' => "attachment; filename=\"{$filename}\""];
-            $callback = function () use ($sales, $totalSubtotal, $totalTax) {
-                $file = fopen('php://output', 'w');
-                fputcsv($file, ['Tanggal', 'No Faktur', 'Member', 'Subtotal', 'PPN', 'Total']);
-                foreach ($sales as $s) {
-                    fputcsv($file, [
-                        $s->created_at->format('d/m/Y H:i'),
-                        $s->code,
-                        $s->member ? $s->member->name : '-',
-                        $s->subtotal,
-                        $s->tax_amount,
-                        $s->total,
-                    ]);
-                }
-                fputcsv($file, ['TOTAL', '', '', $totalSubtotal, $totalTax, $sales->sum('total')]);
-                fclose($file);
-            };
-            return response()->stream($callback, 200, $responseHeaders);
+            $csvHeaders = ['Tanggal', 'No Faktur', 'Member', 'Subtotal', 'PPN', 'Total'];
+            $rows = [];
+            foreach ($sales as $s) {
+                $rows[] = [
+                    $s->created_at->format('d/m/Y H:i'),
+                    $s->code,
+                    $s->member ? $s->member->name : '-',
+                    $s->subtotal,
+                    $s->tax_amount,
+                    $s->total,
+                ];
+            }
+            $rows[] = ['TOTAL', '', '', $totalSubtotal, $totalTax, $sales->sum('total')];
+            return $this->exportCsv($csvHeaders, $rows, "laporan_ppn_{$month}");
         }
 
         return view('reports.ppn', compact('sales', 'totalSubtotal', 'totalTax', 'totalTransactions', 'month'));
     }
 
-    private function exportToExcel(array $data, array $headers, string $filename): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function purchasePayments(Request $request)
     {
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
+        $startDate = $request->start_date ?? Carbon::now()->startOfMonth()->format('Y-m-d');
+        $endDate = $request->end_date ?? Carbon::now()->format('Y-m-d');
+        $supplierId = $request->supplier_id;
+        $paymentStatus = $request->payment_status;
 
-        // Headers
-        $col = 'A';
-        foreach ($headers as $header) {
-            $sheet->setCellValue($col . '1', $header);
-            $sheet->getStyle($col . '1')->getFont()->setBold(true);
-            $col++;
+        $query = PurchaseOrder::with('supplier')
+            ->whereDate('order_date', '>=', $startDate)
+            ->whereDate('order_date', '<=', $endDate);
+
+        if ($supplierId) {
+            $query->where('supplier_id', $supplierId);
         }
 
-        // Data
-        $rowNum = 2;
-        foreach ($data as $row) {
-            $col = 'A';
-            foreach ($row as $value) {
-                $sheet->setCellValue($col . $rowNum, $value);
-                $col++;
+        if ($paymentStatus) {
+            $query->where('payment_status', $paymentStatus);
+        }
+
+        $orders = $query->orderBy('order_date')->get();
+
+        $totalAmount = $orders->sum('total');
+        $totalPaid = $orders->sum('paid_amount');
+        $totalRemaining = $orders->sum('remaining_amount');
+
+        if ($request->export === 'excel') {
+            $headers = ['Tanggal', 'No PO', 'Supplier', 'Status Bayar', 'Total', 'Terbayar', 'Sisa', 'Tgl Bayar'];
+            $rows = [];
+            foreach ($orders as $o) {
+                $rows[] = [
+                    $o->order_date->format('d/m/Y'),
+                    $o->code,
+                    $o->supplier->name ?? '-',
+                    $o->payment_status === 'paid' ? 'Lunas' : ($o->payment_status === 'partial' ? 'Partial' : 'Belum'),
+                    $o->total,
+                    $o->paid_amount,
+                    $o->remaining_amount,
+                    $o->paid_at ? $o->paid_at->format('d/m/Y H:i') : '-',
+                ];
             }
-            $rowNum++;
+            $rows[] = ['TOTAL', '', '', '', $totalAmount, $totalPaid, $totalRemaining, ''];
+            return $this->exportToExcel($rows, $headers, "laporan_pembayaran_po_{$startDate}_{$endDate}");
         }
 
-        // Auto-size columns
-        foreach (range('A', $col) as $colLetter) {
-            $sheet->getColumnDimension($colLetter)->setAutoSize(true);
+        if ($request->export === 'csv') {
+            $csvHeaders = ['Tanggal', 'No PO', 'Supplier', 'Status Bayar', 'Total', 'Terbayar', 'Sisa', 'Tgl Bayar'];
+            $rows = [];
+            foreach ($orders as $o) {
+                $rows[] = [
+                    $o->order_date->format('d/m/Y'),
+                    $o->code,
+                    $o->supplier->name ?? '-',
+                    $o->payment_status === 'paid' ? 'Lunas' : ($o->payment_status === 'partial' ? 'Partial' : 'Belum'),
+                    $o->total,
+                    $o->paid_amount,
+                    $o->remaining_amount,
+                    $o->paid_at ? $o->paid_at->format('d/m/Y H:i') : '-',
+                ];
+            }
+            $rows[] = ['TOTAL', '', '', '', $totalAmount, $totalPaid, $totalRemaining, ''];
+            return $this->exportCsv($csvHeaders, $rows, "laporan_pembayaran_po_{$startDate}_{$endDate}");
         }
 
-        $writer = new Xlsx($spreadsheet);
-        $fileName = $filename . '.xlsx';
-        $tempFile = tempnam(sys_get_temp_dir(), $fileName);
-        $writer->save($tempFile);
+        $suppliers = Supplier::orderBy('name')->get();
 
-        return response()->download($tempFile, $fileName)->deleteFileAfterSend(true);
+        return view('reports.purchase-payments', compact('orders', 'suppliers', 'startDate', 'endDate', 'supplierId', 'paymentStatus', 'totalAmount', 'totalPaid', 'totalRemaining'));
+    }
+
+    public function purchasePaymentsPrint(Request $request)
+    {
+        $startDate = $request->start_date ?? Carbon::now()->startOfMonth()->format('Y-m-d');
+        $endDate = $request->end_date ?? Carbon::now()->format('Y-m-d');
+        $supplierId = $request->supplier_id;
+        $paymentStatus = $request->payment_status;
+
+        $query = PurchaseOrder::with('supplier')
+            ->whereDate('order_date', '>=', $startDate)
+            ->whereDate('order_date', '<=', $endDate);
+
+        if ($supplierId) {
+            $query->where('supplier_id', $supplierId);
+        }
+
+        if ($paymentStatus) {
+            $query->where('payment_status', $paymentStatus);
+        }
+
+        $orders = $query->orderBy('order_date')->get();
+
+        $totalAmount = $orders->sum('total');
+        $totalPaid = $orders->sum('paid_amount');
+        $totalRemaining = $orders->sum('remaining_amount');
+
+        $settings = CompanySetting::instance();
+
+        return view('reports.purchase-payments-print', compact('orders', 'settings', 'startDate', 'endDate', 'totalAmount', 'totalPaid', 'totalRemaining'));
+    }
+
+    public function expenses(Request $request)
+    {
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
+
+        $query = Expense::with('expenseCategory', 'user')
+            ->whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo);
+
+        if ($request->filled('category_id')) {
+            $query->where('expense_category_id', $request->category_id);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('code', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        $expenses = $query->orderBy('expense_date', 'desc')->paginate(20);
+
+        $summary = Expense::whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo)
+            ->when($request->filled('category_id'), fn($q) => $q->where('expense_category_id', $request->category_id))
+            ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
+            ->selectRaw('COUNT(*) as total_count')
+            ->selectRaw('COALESCE(SUM(amount), 0) as total_amount')
+            ->first();
+
+        $categoryBreakdown = ExpenseCategory::withCount(['expenses' => function ($q) use ($dateFrom, $dateTo) {
+            $q->whereDate('expense_date', '>=', $dateFrom)
+                ->whereDate('expense_date', '<=', $dateTo);
+        }])->get();
+
+        $categories = ExpenseCategory::orderBy('name')->get();
+
+        if ($request->export === 'excel') {
+            $allExpenses = Expense::with('expenseCategory', 'user')
+                ->whereDate('expense_date', '>=', $dateFrom)
+                ->whereDate('expense_date', '<=', $dateTo)
+                ->when($request->filled('category_id'), fn($q) => $q->where('expense_category_id', $request->category_id))
+                ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
+                ->orderBy('expense_date')
+                ->get();
+            $headers = ['Tanggal', 'Kode', 'Kategori', 'Deskripsi', 'Jumlah', 'Status', 'Dibuat Oleh'];
+            $rows = [];
+            foreach ($allExpenses as $e) {
+                $status = $e->status === 'approved' ? 'Disetujui' : ($e->status === 'pending' ? 'Pending' : 'Ditolak');
+                $rows[] = [
+                    $e->expense_date->format('d/m/Y'),
+                    $e->code,
+                    $e->expenseCategory->name ?? '-',
+                    $e->description ?? '-',
+                    $e->amount,
+                    $status,
+                    $e->user->name ?? '-',
+                ];
+            }
+            return $this->exportToExcel($rows, $headers, "laporan_pengeluaran_{$dateFrom}_{$dateTo}");
+        }
+
+        return view('reports.expenses', compact('expenses', 'summary', 'dateFrom', 'dateTo', 'categories', 'categoryBreakdown'));
+    }
+
+    public function expensesPrint(Request $request)
+    {
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
+
+        $query = Expense::with('expenseCategory', 'user')
+            ->whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo);
+
+        if ($request->filled('category_id')) {
+            $query->where('expense_category_id', $request->category_id);
+        }
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $expenses = $query->orderBy('expense_date')->get();
+
+        $summary = Expense::whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo)
+            ->when($request->filled('category_id'), fn($q) => $q->where('expense_category_id', $request->category_id))
+            ->when($request->filled('status'), fn($q) => $q->where('status', $request->status))
+            ->selectRaw('COUNT(*) as total_count')
+            ->selectRaw('COALESCE(SUM(amount), 0) as total_amount')
+            ->first();
+
+        $categoryBreakdown = ExpenseCategory::withCount(['expenses' => function ($q) use ($dateFrom, $dateTo) {
+            $q->whereDate('expense_date', '>=', $dateFrom)
+                ->whereDate('expense_date', '<=', $dateTo);
+        }])->get();
+
+        $settings = CompanySetting::instance();
+
+        return view('reports.expenses_print', compact('expenses', 'summary', 'dateFrom', 'dateTo', 'settings', 'categoryBreakdown'));
+    }
+
+    public function cashFlow(Request $request)
+    {
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
+
+        // Daily cash flow data
+        $dailySales = Sale::where('status', 'completed')
+            ->whereDate('sale_date', '>=', $dateFrom)
+            ->whereDate('sale_date', '<=', $dateTo)
+            ->select(
+                DB::raw('DATE(sale_date) as date'),
+                DB::raw('COALESCE(SUM(total), 0) as total_sales'),
+                DB::raw('COUNT(*) as transaction_count')
+            )
+            ->groupBy(DB::raw('DATE(sale_date)'))
+            ->orderBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $dailyExpenses = Expense::where('status', 'approved')
+            ->whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo)
+            ->select(
+                DB::raw('DATE(expense_date) as date'),
+                DB::raw('COALESCE(SUM(amount), 0) as total_expenses'),
+                DB::raw('COUNT(*) as expense_count')
+            )
+            ->groupBy(DB::raw('DATE(expense_date)'))
+            ->orderBy('date')
+            ->get()
+            ->keyBy('date');
+
+        // Payment method breakdown
+        $paymentBreakdown = Sale::where('status', 'completed')
+            ->whereDate('sale_date', '>=', $dateFrom)
+            ->whereDate('sale_date', '<=', $dateTo)
+            ->select('payment_method', DB::raw('COALESCE(SUM(total), 0) as total'), DB::raw('COUNT(*) as count'))
+            ->groupBy('payment_method')
+            ->get();
+
+        // Generate daily cash flow table
+        $cashFlow = [];
+        $period = Carbon::parse($dateFrom);
+        $end = Carbon::parse($dateTo);
+        $grandSales = 0;
+        $grandExpenses = 0;
+        $grandNet = 0;
+
+        while ($period->lte($end)) {
+            $dateStr = $period->format('Y-m-d');
+            $daySale = $dailySales->get($dateStr);
+            $dayExpense = $dailyExpenses->get($dateStr);
+
+            $sales = (float) ($daySale->total_sales ?? 0);
+            $expenses = (float) ($dayExpense->total_expenses ?? 0);
+            $net = $sales - $expenses;
+
+            $cashFlow[] = [
+                'date' => $period->format('d/m/Y'),
+                'sales' => $sales,
+                'expenses' => $expenses,
+                'net' => $net,
+                'tx_count' => $daySale->transaction_count ?? 0,
+                'exp_count' => $dayExpense->expense_count ?? 0,
+            ];
+
+            $grandSales += $sales;
+            $grandExpenses += $expenses;
+            $grandNet += $net;
+            $period->addDay();
+        }
+
+        // Expense category breakdown
+        $expenseByCategory = Expense::where('status', 'approved')
+            ->whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo)
+            ->select('expense_category_id', DB::raw('COALESCE(SUM(amount), 0) as total'), DB::raw('COUNT(*) as count'))
+            ->groupBy('expense_category_id')
+            ->with('expenseCategory')
+            ->get();
+
+        // Chart data
+        $chartDates = [];
+        $chartSales = [];
+        $chartExpenses = [];
+        $chartNet = [];
+        foreach ($cashFlow as $day) {
+            $chartDates[] = $day['date'];
+            $chartSales[] = $day['sales'];
+            $chartExpenses[] = $day['expenses'];
+            $chartNet[] = $day['net'];
+        }
+
+        if ($request->export === 'excel') {
+            $headers = ['Tanggal', 'Penjualan', 'Pengeluaran', 'Arus Kas Bersih', 'Transaksi', 'Biaya'];
+            $rows = $cashFlow;
+            $rows[] = ['TOTAL', $grandSales, $grandExpenses, $grandNet, '', ''];
+            return $this->exportToExcel($rows, $headers, "laporan_arus_kas_{$dateFrom}_{$dateTo}");
+        }
+
+        $settings = CompanySetting::instance();
+
+        return view('reports.cash-flow', compact(
+            'cashFlow', 'grandSales', 'grandExpenses', 'grandNet',
+            'dateFrom', 'dateTo', 'paymentBreakdown',
+            'expenseByCategory',
+            'chartDates', 'chartSales', 'chartExpenses', 'chartNet'
+        ));
+    }
+
+    public function cashFlowPrint(Request $request)
+    {
+        [$dateFrom, $dateTo] = $this->getDateRange($request);
+
+        $dailySales = Sale::where('status', 'completed')
+            ->whereDate('sale_date', '>=', $dateFrom)
+            ->whereDate('sale_date', '<=', $dateTo)
+            ->select(
+                DB::raw('DATE(sale_date) as date'),
+                DB::raw('COALESCE(SUM(total), 0) as total_sales')
+            )
+            ->groupBy(DB::raw('DATE(sale_date)'))
+            ->orderBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $dailyExpenses = Expense::where('status', 'approved')
+            ->whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo)
+            ->select(
+                DB::raw('DATE(expense_date) as date'),
+                DB::raw('COALESCE(SUM(amount), 0) as total_expenses')
+            )
+            ->groupBy(DB::raw('DATE(expense_date)'))
+            ->orderBy('date')
+            ->get()
+            ->keyBy('date');
+
+        $cashFlow = [];
+        $period = Carbon::parse($dateFrom);
+        $end = Carbon::parse($dateTo);
+        $grandSales = 0;
+        $grandExpenses = 0;
+        $grandNet = 0;
+
+        while ($period->lte($end)) {
+            $dateStr = $period->format('Y-m-d');
+            $sales = (float) (($dailySales->get($dateStr)?->total_sales) ?? 0);
+            $expenses = (float) (($dailyExpenses->get($dateStr)?->total_expenses) ?? 0);
+            $net = $sales - $expenses;
+            $cashFlow[] = [
+                'date' => $period->format('d/m/Y'),
+                'sales' => $sales,
+                'expenses' => $expenses,
+                'net' => $net,
+            ];
+            $grandSales += $sales;
+            $grandExpenses += $expenses;
+            $grandNet += $net;
+            $period->addDay();
+        }
+
+        $settings = CompanySetting::instance();
+
+        return view('reports.cash-flow-print', compact(
+            'cashFlow', 'grandSales', 'grandExpenses', 'grandNet',
+            'dateFrom', 'dateTo', 'settings'
+        ));
+    }
+
+    /**
+     * Get date range from request, defaulting to current month.
+     */
+    private function getDateRange(Request $request): array
+    {
+        return [
+            $request->date_from ?? Carbon::now()->startOfMonth()->format('Y-m-d'),
+            $request->date_to ?? Carbon::now()->format('Y-m-d'),
+        ];
+    }
+
+    /**
+     * Export data as CSV.
+     */
+    private function exportCsv(array $headers, array $rows, string $filename): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        $filename = $filename . '.csv';
+        $responseHeaders = [
+            'Content-Type' => 'text/csv',
+            'Content-Disposition' => "attachment; filename=\"{$filename}\"",
+        ];
+
+        $callback = function () use ($headers, $rows) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, $headers);
+            foreach ($rows as $row) {
+                fputcsv($file, $row);
+            }
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $responseHeaders);
+    }
+
+    /**
+     * Get profit & loss data for a given period.
+     */
+    private function getProfitData(string $dateFrom, string $dateTo): array
+    {
+        $totalRevenue = Sale::where('status', 'completed')
+            ->whereDate('sale_date', '>=', $dateFrom)
+            ->whereDate('sale_date', '<=', $dateTo)
+            ->sum('total');
+
+        $productSales = Sale::where('status', 'completed')
+            ->whereDate('sale_date', '>=', $dateFrom)
+            ->whereDate('sale_date', '<=', $dateTo)
+            ->sum('subtotal');
+
+        $totalDiscount = Sale::where('status', 'completed')
+            ->whereDate('sale_date', '>=', $dateFrom)
+            ->whereDate('sale_date', '<=', $dateTo)
+            ->sum('discount_amount');
+
+        $totalCOGS = SaleItem::whereHas('sale', function ($q) use ($dateFrom, $dateTo) {
+                $q->where('status', 'completed')
+                    ->whereDate('sale_date', '>=', $dateFrom)
+                    ->whereDate('sale_date', '<=', $dateTo);
+            })
+            ->join('products', 'sale_items.product_id', '=', 'products.id')
+            ->sum(DB::raw('sale_items.quantity * products.cost_price'));
+
+        $totalExpenses = Expense::where('status', 'approved')
+            ->whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo)
+            ->sum('amount');
+
+        $grossProfit = $totalRevenue - $totalCOGS;
+        $netProfit = $grossProfit - $totalExpenses;
+        $margin = $totalRevenue > 0 ? ($netProfit / $totalRevenue) * 100 : 0;
+
+        $stockAdjustment = Expense::where('status', 'approved')
+            ->whereHas('expenseCategory', fn($q) => $q->where('name', 'Selisih Stok'))
+            ->whereDate('expense_date', '>=', $dateFrom)
+            ->whereDate('expense_date', '<=', $dateTo)
+            ->sum('amount');
+
+        return compact(
+            'totalRevenue', 'totalCOGS', 'totalExpenses',
+            'grossProfit', 'netProfit', 'margin',
+            'productSales', 'totalDiscount', 'stockAdjustment'
+        );
     }
 }

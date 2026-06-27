@@ -9,6 +9,9 @@ use App\Models\Unit;
 use App\Models\Brand;
 use App\Models\Supplier;
 use App\Models\PriceHistory;
+use App\Models\Stock;
+use App\Models\CompanySetting;
+use App\Traits\ExcelExportable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
@@ -16,6 +19,7 @@ use App\Services\ActivityLogger;
 
 class ProductController extends Controller
 {
+    use ExcelExportable;
     public function index(Request $request)
     {
         $query = Product::with(['category', 'brand', 'unit']);
@@ -196,6 +200,44 @@ class ProductController extends Controller
 
         return redirect()->route('master.products.index')
             ->with('success', 'Produk berhasil dihapus.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $query = Product::with(['category', 'brand', 'unit']);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('barcode', 'like', "%{$search}%")
+                    ->orWhere('sku', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('category_id')) {
+            $query->where('category_id', $request->category_id);
+        }
+
+        $query->orderBy('name')->orderBy('id');
+
+        return $this->exportFromQuery($query,
+            ['Kode', 'Barcode', 'Nama Produk', 'Kategori', 'Merek', 'Satuan', 'Harga Modal', 'Harga Jual', 'Harga Member', 'Stok Minimum', 'Status'],
+            'export_produk_' . now()->format('Ymd_His'),
+            fn($p) => [
+                $p->code,
+                $p->barcode ?? '-',
+                $p->name,
+                $p->category->name ?? '-',
+                $p->brand->name ?? '-',
+                $p->unit->name ?? '-',
+                $p->cost_price ?? 0,
+                $p->selling_price ?? 0,
+                $p->member_price ?? 0,
+                $p->min_stock ?? 0,
+                $p->is_active ? 'Aktif' : 'Nonaktif',
+            ]
+        );
     }
 
     public function printBarcode(Product $product)

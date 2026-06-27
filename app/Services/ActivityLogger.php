@@ -11,8 +11,8 @@ class ActivityLogger
         return ActivityLog::create([
             'user_id' => auth()->id(),
             'action' => $action,
-            'model_type' => get_class($model),
-            'model_id' => $model->id,
+            'model_type' => $model ? get_class($model) : null,
+            'model_id' => $model ? $model->id : null,
             'description' => $description,
             'old_values' => $oldValues,
             'new_values' => $newValues,

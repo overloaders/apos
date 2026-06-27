@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Finance;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
+use App\Models\DailyClosing;
+use App\Helpers\DashboardCache;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
@@ -13,7 +15,7 @@ class ExpenseController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Expense::with('category', 'approvedBy');
+        $query = Expense::with('expenseCategory');
 
         if ($request->filled('date_from')) {
             $query->whereDate('expense_date', '>=', $request->date_from);
@@ -58,9 +60,11 @@ class ExpenseController extends Controller
         $data = $request->only('expense_category_id', 'amount', 'expense_date', 'description', 'receipt_number');
         $data['code'] = $this->generateCode();
         $data['status'] = 'pending';
-        $data['created_by'] = auth()->id();
+        $data['user_id'] = auth()->id();
 
         $expense = Expense::create($data);
+
+        DashboardCache::clear();
 
         app(ActivityLogger::class)->log('created', $expense, "Membuat pengeluaran {$expense->description}");
 
@@ -74,11 +78,17 @@ class ExpenseController extends Controller
             return back()->with('error', 'Hanya pengeluaran dengan status pending yang dapat disetujui.');
         }
 
+        if (DailyClosing::isDateClosed($expense->expense_date->format('Y-m-d'))) {
+            return back()->with('error', 'Tidak dapat menyetujui pengeluaran pada tanggal yang sudah di-closing. Lakukan reopening terlebih dahulu.');
+        }
+
         $expense->update([
             'status' => 'approved',
             'approved_by' => auth()->id(),
             'approved_at' => now(),
         ]);
+
+        DashboardCache::clear();
 
         app(ActivityLogger::class)->log('approved', $expense, "Menyetujui pengeluaran {$expense->description}");
 
@@ -88,8 +98,13 @@ class ExpenseController extends Controller
 
     public function destroy(Expense $expense)
     {
+        if ($expense->status === 'approved' && DailyClosing::isDateClosed($expense->expense_date->format('Y-m-d'))) {
+            return back()->with('error', 'Tidak dapat menghapus pengeluaran yang sudah disetujui pada tanggal yang sudah di-closing.');
+        }
+
         app(ActivityLogger::class)->log('deleted', $expense, "Menghapus pengeluaran {$expense->description}");
         $expense->delete();
+        DashboardCache::clear();
         return redirect()->route('finance.expenses.index')
             ->with('success', 'Pengeluaran berhasil dihapus.');
     }

@@ -19,11 +19,13 @@ class Expense extends Model
         'status',
         'user_id',
         'approved_by',
+        'approved_at',
     ];
 
     protected $casts = [
         'amount' => 'decimal:2',
         'expense_date' => 'date',
+        'approved_at' => 'datetime',
     ];
 
     public function expenseCategory()

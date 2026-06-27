@@ -9,12 +9,6 @@
     </button>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show" role="alert">
-        <i class="fas fa-check-circle me-2"></i>{{ session('success') }}
-        <button type="button" class="close" data-dismiss="alert">&times;</button>
-    </div>
-@endif
 
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
@@ -49,7 +43,7 @@
                             <td>{{ $loop->iteration }}</td>
                             <td><code class="fw-semibold">{{ $expense->code }}</code></td>
                             <td>{{ $expense->expense_date }}</td>
-                            <td><span class="badge bg-light text-dark">{{ $expense->category->name ?? '-' }}</span></td>
+                            <td><span class="badge bg-light text-dark">{{ $expense->expenseCategory->name ?? '-' }}</span></td>
                             <td>{{ \Illuminate\Support\Str::limit($expense->description ?? '-', 40) }}</td>
                             <td class="fw-semibold text-danger">Rp {{ number_format($expense->amount, 0, ',', '.') }}</td>
                             <td>

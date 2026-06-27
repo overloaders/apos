@@ -4,17 +4,16 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="mb-0 font-weight-bold">Kategori Produk</h4>
-    <button class="btn btn-primary" data-toggle="modal" data-target="#categoryModal" onclick="resetForm()">
-        <i class="fas fa-plus mr-1"></i>Tambah Kategori
-    </button>
+    <div>
+        <a href="{{ route('master.categories.export') }}" class="btn btn-success mr-1">
+            <i class="fas fa-file-excel mr-1"></i>Export Excel
+        </a>
+        <button class="btn btn-primary" data-toggle="modal" data-target="#categoryModal" onclick="resetForm()">
+            <i class="fas fa-plus mr-1"></i>Tambah Kategori
+        </button>
+    </div>
 </div>
 
-@if(session('success'))
-    <div class="alert alert-success alert-dismissible fade show">
-        <i class="fas fa-check-circle mr-1"></i>{{ session('success') }}
-        <button type="button" class="close" data-dismiss="alert"><span>&times;</span></button>
-    </div>
-@endif
 
 <div class="card">
     <div class="card-header">

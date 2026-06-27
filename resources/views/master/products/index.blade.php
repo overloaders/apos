@@ -4,9 +4,14 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="mb-0 fw-bold">Produk</h4>
-    <a href="{{ route('master.products.create') }}" class="btn btn-primary">
-        <i class="fas fa-plus me-1"></i>Tambah Produk
-    </a>
+    <div>
+        <a href="{{ route('master.products.export') }}" class="btn btn-success mr-1">
+            <i class="fas fa-file-excel mr-1"></i>Export Excel
+        </a>
+        <a href="{{ route('master.products.create') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Tambah Produk
+        </a>
+    </div>
 </div>
 
 <div class="card">

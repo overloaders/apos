@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Merchandise;
 
 use App\Http\Controllers\Controller;
 use App\Models\Member;
+use App\Traits\ExcelExportable;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
 
 class MemberController extends Controller
 {
+    use ExcelExportable;
     public function index(Request $request)
     {
         $query = Member::query();
@@ -29,7 +31,7 @@ class MemberController extends Controller
 
         $members = $query->orderBy('name', 'asc')->paginate(15);
 
-        return view('members.index', compact('members'));
+        return view('merchandise.members.index', compact('members'));
     }
 
     public function store(Request $request)
@@ -73,7 +75,7 @@ class MemberController extends Controller
         $totalSales = $member->sales()->count();
         $totalSpent = $member->total_spent;
 
-        return view('members.show', compact('member', 'totalSales', 'totalSpent'));
+        return view('merchandise.members.show', compact('member', 'totalSales', 'totalSpent'));
     }
 
     public function destroy(Member $member)
@@ -93,6 +95,43 @@ class MemberController extends Controller
 
         return redirect()->route('merchandise.members.index')
             ->with('success', 'Member berhasil dihapus.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $query = Member::query();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('code', 'like', "%{$search}%")
+                    ->orWhere('name', 'like', "%{$search}%")
+                    ->orWhere('phone', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('level')) {
+            $query->where('membership_level', $request->level);
+        }
+
+        $query->orderBy('name', 'asc')->orderBy('id');
+
+        return $this->exportFromQuery($query,
+            ['Kode', 'Nama', 'Telepon', 'Email', 'Level', 'Poin', 'Total Belanja', 'Limit Kredit', 'Outstanding', 'Status'],
+            'export_member_' . now()->format('Ymd_His'),
+            fn($m) => [
+                $m->code,
+                $m->name,
+                $m->phone ?? '-',
+                $m->email ?? '-',
+                ucfirst($m->membership_level ?? 'bronze'),
+                (int) $m->points,
+                $m->total_spent ?? 0,
+                $m->credit_limit ?? 0,
+                $m->outstanding_balance ?? 0,
+                $m->is_active ? 'Aktif' : 'Nonaktif',
+            ]
+        );
     }
 
     private function generateCode(): string

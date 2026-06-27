@@ -30,6 +30,7 @@ use App\Http\Controllers\Report\ReportController;
 use App\Http\Controllers\Setting\CompanyController;
 use App\Http\Controllers\Setting\UserController;
 use App\Http\Controllers\Setting\ActivityLogController;
+use App\Http\Controllers\Setting\RoleController;
 use App\Http\Controllers\Merchandise\MemberCreditController;
 use App\Http\Controllers\ProfileController;
 
@@ -54,9 +55,15 @@ Route::middleware(['auth'])->group(function () {
     // Master Data
     Route::prefix('master')->name('master.')->middleware('permission:master.manage')->group(function () {
         Route::resource('categories', CategoryController::class)->except(['show', 'edit', 'update']);
+        Route::get('categories/export/excel', [CategoryController::class, 'exportExcel'])->name('categories.export');
+        Route::get('units/export/excel', [UnitController::class, 'exportExcel'])->name('units.export');
+        Route::get('brands/export/excel', [BrandController::class, 'exportExcel'])->name('brands.export');
+        Route::get('warehouses/export/excel', [WarehouseController::class, 'exportExcel'])->name('warehouses.export');
         Route::resource('products', ProductController::class);
         Route::get('products/{product}/barcode', [ProductController::class, 'printBarcode'])->name('products.barcode');
         Route::post('products/barcode/multiple', [ProductController::class, 'printBarcodeMultiple'])->name('products.barcode.multiple');
+        Route::get('products/export/excel', [ProductController::class, 'exportExcel'])->name('products.export');
+        Route::get('suppliers/export/excel', [SupplierController::class, 'exportExcel'])->name('suppliers.export');
         Route::resource('suppliers', SupplierController::class)->except(['show', 'edit', 'update']);
         Route::resource('units', UnitController::class)->except(['show', 'edit', 'update', 'create']);
         Route::resource('brands', BrandController::class)->except(['show', 'edit', 'update', 'create']);
@@ -108,6 +115,7 @@ Route::middleware(['auth'])->group(function () {
     Route::prefix('merchandise')->name('merchandise.')->group(function () {
         Route::resource('promotions', PromotionController::class)->except(['show']);
         Route::resource('members', MemberController::class)->except(['edit', 'update', 'create']);
+        Route::get('members/export/excel', [MemberController::class, 'exportExcel'])->name('members.export');
     });
 
     // Finance
@@ -115,6 +123,12 @@ Route::middleware(['auth'])->group(function () {
         Route::resource('expenses', ExpenseController::class)->except(['show', 'edit', 'update', 'create']);
         Route::post('expenses/{expense}/approve', [ExpenseController::class, 'approve'])->name('expenses.approve');
         Route::resource('expense-categories', ExpenseCategoryController::class)->except(['show', 'edit', 'update', 'create']);
+        Route::prefix('closings')->name('closings.')->group(function () {
+            Route::get('/', [\App\Http\Controllers\Finance\DailyClosingController::class, 'index'])->name('index');
+            Route::post('/', [\App\Http\Controllers\Finance\DailyClosingController::class, 'close'])->name('close');
+            Route::get('{closing}', [\App\Http\Controllers\Finance\DailyClosingController::class, 'show'])->name('show');
+            Route::post('{closing}/reopen', [\App\Http\Controllers\Finance\DailyClosingController::class, 'reopen'])->name('reopen');
+        });
     });
 
     // Reports
@@ -136,6 +150,12 @@ Route::middleware(['auth'])->group(function () {
         Route::get('purchase-receivings/print', [ReportController::class, 'purchaseReceivingsPrint'])->name('purchase-receivings.print');
         Route::get('product-margin', [ReportController::class, 'productMargin'])->name('product-margin');
         Route::get('ppn', [ReportController::class, 'ppn'])->name('ppn');
+        Route::get('purchase-payments', [ReportController::class, 'purchasePayments'])->name('purchase-payments');
+        Route::get('purchase-payments/print', [ReportController::class, 'purchasePaymentsPrint'])->name('purchase-payments.print');
+        Route::get('expenses', [ReportController::class, 'expenses'])->name('expenses');
+        Route::get('expenses/print', [ReportController::class, 'expensesPrint'])->name('expenses.print');
+        Route::get('cash-flow', [ReportController::class, 'cashFlow'])->name('cash-flow');
+        Route::get('cash-flow/print', [ReportController::class, 'cashFlowPrint'])->name('cash-flow.print');
         Route::resource('sales-targets', SalesTargetController::class);
         Route::get('sales-target-report', [SalesTargetController::class, 'report'])->name('sales-targets.report');
     });
@@ -163,6 +183,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('company', [CompanyController::class, 'index'])->name('company.index');
         Route::post('company', [CompanyController::class, 'update'])->name('company.update');
         Route::resource('users', UserController::class)->except(['show', 'edit', 'create']);
+        Route::resource('roles', RoleController::class)->only(['index', 'store', 'update', 'destroy']);
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('activity-logs/{activityLog}', [ActivityLogController::class, 'show'])->name('activity-logs.show');
         Route::resource('gift-cards', GiftCardController::class);

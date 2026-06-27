@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
+use App\Traits\ExcelExportable;
 use Illuminate\Http\Request;
 use App\Services\ActivityLogger;
 
 class SupplierController extends Controller
 {
+    use ExcelExportable;
     public function index(Request $request)
     {
         $query = Supplier::query();
@@ -63,6 +65,37 @@ class SupplierController extends Controller
 
         return redirect()->route('master.suppliers.index')
             ->with('success', 'Supplier berhasil disimpan.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $query = Supplier::query();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        $query->orderBy('name', 'asc')->orderBy('id');
+
+        return $this->exportFromQuery($query,
+            ['Kode', 'Nama', 'Perusahaan', 'Kontak Person', 'Telepon', 'Email', 'Kota', 'Alamat', 'Status'],
+            'export_supplier_' . now()->format('Ymd_His'),
+            fn($s) => [
+                $s->code,
+                $s->name,
+                $s->company ?? '-',
+                $s->contact_person ?? '-',
+                $s->phone ?? '-',
+                $s->email ?? '-',
+                $s->city ?? '-',
+                $s->address ?? '-',
+                $s->is_active ? 'Aktif' : 'Nonaktif',
+            ]
+        );
     }
 
     public function destroy(Supplier $supplier)

@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Traits\ExcelExportable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use App\Services\ActivityLogger;
 
 class CategoryController extends Controller
 {
+    use ExcelExportable;
     public function index(Request $request)
     {
         $query = Category::query();
@@ -52,6 +54,28 @@ class CategoryController extends Controller
 
         return redirect()->route('master.categories.index')
             ->with('success', 'Kategori berhasil disimpan.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $query = Category::withCount('products');
+
+        if ($request->filled('search')) {
+            $query->where('name', 'like', "%{$request->search}%");
+        }
+
+        $query->orderBy('name', 'asc')->orderBy('id');
+
+        return $this->exportFromQuery($query,
+            ['Nama Kategori', 'Deskripsi', 'Jumlah Produk', 'Status'],
+            'export_kategori_' . now()->format('Ymd_His'),
+            fn($c) => [
+                $c->name,
+                $c->description ?? '-',
+                $c->products_count ?? 0,
+                $c->is_active ? 'Aktif' : 'Nonaktif',
+            ]
+        );
     }
 
     public function destroy(Category $category)

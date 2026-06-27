@@ -16,13 +16,13 @@ class MemberCreditController extends Controller
             ->orderBy('outstanding_balance', 'desc')
             ->paginate(15);
 
-        return view('members.credit-index', compact('members'));
+        return view('merchandise.members.credit-index', compact('members'));
     }
 
     public function create(Member $member)
     {
         $member->load('sales');
-        return view('members.credit', compact('member'));
+        return view('merchandise.members.credit', compact('member'));
     }
 
     public function store(Request $request, Member $member)
@@ -58,6 +58,6 @@ class MemberCreditController extends Controller
             ->orderBy('payment_date', 'desc')
             ->paginate(15);
 
-        return view('members.credit-history', compact('member', 'payments'));
+        return view('merchandise.members.credit-history', compact('member', 'payments'));
     }
 }

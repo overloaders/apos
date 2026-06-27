@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Master;
 
 use App\Http\Controllers\Controller;
 use App\Models\Warehouse;
+use App\Traits\ExcelExportable;
 use Illuminate\Http\Request;
 use App\Services\ActivityLogger;
 
 class WarehouseController extends Controller
 {
+    use ExcelExportable;
     public function index(Request $request)
     {
         $query = Warehouse::query();
@@ -52,6 +54,34 @@ class WarehouseController extends Controller
 
         return redirect()->route('master.warehouses.index')
             ->with('success', 'Gudang berhasil disimpan.');
+    }
+
+    public function exportExcel(Request $request)
+    {
+        $query = Warehouse::query();
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        $query->orderBy('name', 'asc')->orderBy('id');
+
+        return $this->exportFromQuery($query,
+            ['Kode', 'Nama Gudang', 'Alamat', 'Telepon', 'Utama', 'Status'],
+            'export_gudang_' . now()->format('Ymd_His'),
+            fn($w) => [
+                $w->code,
+                $w->name,
+                $w->address ?? '-',
+                $w->phone ?? '-',
+                $w->is_main ? 'Ya' : 'Tidak',
+                $w->is_active ? 'Aktif' : 'Nonaktif',
+            ]
+        );
     }
 
     public function destroy(Warehouse $warehouse)

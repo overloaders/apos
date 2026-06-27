@@ -8,6 +8,7 @@ use App\Models\SaleReturn;
 use App\Models\SaleReturnItem;
 use App\Models\Stock;
 use App\Models\StockMovement;
+use App\Models\DailyClosing;
 use App\Services\ActivityLogger;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +55,10 @@ class SaleReturnController extends Controller
             'items.*.quantity' => 'required|numeric|min:0.01',
             'reason' => 'nullable|string',
         ]);
+
+        if (DailyClosing::isDateClosed($sale->sale_date->format('Y-m-d'))) {
+            return back()->with('error', 'Tidak dapat meretur penjualan pada tanggal yang sudah di-closing. Lakukan reopening terlebih dahulu.');
+        }
 
         DB::beginTransaction();
 

@@ -8,6 +8,7 @@ use App\Models\PurchaseOrderItem;
 use App\Models\Supplier;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Helpers\DashboardCache;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
@@ -165,6 +166,8 @@ class PurchaseOrderController extends Controller
             'payment_status' => $status,
             'paid_at' => $status === 'paid' ? now() : $order->paid_at,
         ]);
+
+        DashboardCache::clear();
 
         app(ActivityLogger::class)->log('payment_recorded', $order, 'Mencatat pembayaran PO ' . $order->code);
 

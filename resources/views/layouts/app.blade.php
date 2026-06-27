@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap4-theme@1.0.0/dist/select2-bootstrap4.min.css" />
+    <link id="theme-css" rel="stylesheet" href="">
     <style>
         .content-wrapper { padding: 1rem; }
         .card { border: none; box-shadow: 0 0 10px rgba(0,0,0,0.05); }
@@ -24,12 +25,182 @@
         .table th { font-weight: 600; font-size: 0.85rem; text-transform: uppercase; color: #6c757d; }
         .badge-status { font-size: 0.75rem; }
         #scanner video { width: 100%; max-height: 300px; object-fit: cover; border-radius: 8px; background: #000; }
+
+        /* Loading Overlay */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(255,255,255,0.7);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+        }
+        body.dark-mode .loading-overlay {
+            background: rgba(0,0,0,0.6);
+        }
+        .loading-overlay.active {
+            display: flex;
+        }
+        .loading-spinner {
+            text-align: center;
+            background: white;
+            padding: 2rem 3rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+        }
+        body.dark-mode .loading-spinner {
+            background: #343a40;
+            color: #e9ecef;
+        }
+        .loading-spinner .spinner-border {
+            width: 3rem; height: 3rem;
+        }
+
+        /* Dark Mode */
+        body.dark-mode,
+        body.dark-mode .main-header,
+        body.dark-mode .card,
+        body.dark-mode .modal-content,
+        body.dark-mode .card-header,
+        body.dark-mode .card-footer {
+            background-color: #222 !important;
+            color: #e9ecef !important;
+        }
+        body.dark-mode .table {
+            color: #e9ecef;
+        }
+        body.dark-mode .table td,
+        body.dark-mode .table th {
+            border-color: #444;
+        }
+        body.dark-mode .text-muted {
+            color: #adb5bd !important;
+        }
+        body.dark-mode .table-hover tbody tr:hover {
+            background-color: #333 !important;
+        }
+        body.dark-mode .form-control,
+        body.dark-mode .form-select,
+        body.dark-mode .input-group-text {
+            background-color: #333;
+            border-color: #555;
+            color: #e9ecef;
+        }
+        body.dark-mode .modal-header {
+            border-bottom-color: #444;
+        }
+        body.dark-mode .modal-footer {
+            border-top-color: #444;
+        }
+        body.dark-mode .content-wrapper {
+            background: #1a1a1a;
+        }
+        body.dark-mode .table thead th {
+            color: #adb5bd;
+        }
+        body.dark-mode .page-link {
+            background-color: #333;
+            border-color: #555;
+            color: #e9ecef;
+        }
+        body.dark-mode .page-item.active .page-link {
+            background-color: #0d6efd;
+            border-color: #0d6efd;
+        }
+        body.dark-mode .alert-success {
+            background-color: #1e3a2f;
+            border-color: #2d6a4f;
+            color: #a3d9b1;
+        }
+        body.dark-mode .alert-danger {
+            background-color: #3a1e1e;
+            border-color: #6a2d2d;
+            color: #d9a3a3;
+        }
+        body.dark-mode .close {
+            color: #e9ecef;
+            text-shadow: none;
+        }
+        body.dark-mode .bg-light {
+            background-color: #2a2a2a !important;
+        }
+        body.dark-mode .summary-card {
+            background-color: #2a2a2a !important;
+        }
+        body.dark-mode .select2-container--bootstrap4 .select2-selection {
+            background-color: #333 !important;
+            border-color: #555 !important;
+            color: #e9ecef !important;
+        }
+        body.dark-mode .select2-container--bootstrap4 .select2-dropdown {
+            background-color: #333;
+            border-color: #555;
+            color: #e9ecef;
+        }
+        body.dark-mode .select2-container--bootstrap4 .select2-results__option[aria-selected=true] {
+            background-color: #444;
+        }
+        body.dark-mode .select2-search__field {
+            background-color: #333 !important;
+            color: #e9ecef !important;
+        }
+
+        /* Toast Container */
+        .toast-container {
+            position: fixed;
+            top: 70px;
+            right: 20px;
+            z-index: 10000;
+        }
+        .toast-container .toast-custom {
+            min-width: 300px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            animation: slideInRight 0.3s ease-out;
+        }
+        @keyframes slideInRight {
+            from { transform: translateX(120%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes slideOutRight {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(120%); opacity: 0; }
+        }
+
+        /* Transitions */
+        .card, .btn, .alert, .badge, .nav-link, .form-control {
+            transition: all 0.2s ease-in-out;
+        }
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+
+        /* Improved scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
     </style>
     @yield('styles')
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 <body class="hold-transition sidebar-mini layout-fixed">
 <div class="wrapper">
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner-border text-primary mb-3" role="status"></div>
+            <p class="mb-0 font-weight-bold">Memproses...</p>
+            <small class="text-muted">Mohon tunggu sebentar</small>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
 
     <nav class="main-header navbar navbar-expand navbar-white navbar-light">
         <ul class="navbar-nav">
@@ -38,6 +209,55 @@
             </li>
         </ul>
         <ul class="navbar-nav ml-auto">
+            <!-- Dark Mode Toggle -->
+            <li class="nav-item">
+                <a class="nav-link" href="#" id="darkModeToggle" role="button" title="Ganti Tema">
+                    <i class="fas fa-moon" id="darkModeIcon"></i>
+                </a>
+            </li>
+
+            @php
+                $notifLowStock = \App\Models\Product::active()->lowStock()->count();
+                $notifPendingExpenses = \App\Models\Expense::where('status', 'pending')->count();
+                $notifPendingPurchaseRequests = \App\Models\PurchaseRequest::where('status', 'pending')->count();
+                $notifCount = $notifLowStock + $notifPendingExpenses + $notifPendingPurchaseRequests;
+            @endphp
+            @if($notifCount > 0)
+            <li class="nav-item dropdown">
+                <a class="nav-link dropdown-toggle" data-toggle="dropdown" href="#">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge badge-warning navbar-badge">{{ $notifCount }}</span>
+                </a>
+                <div class="dropdown-menu dropdown-menu-lg dropdown-menu-right">
+                    <span class="dropdown-header">Notifikasi ({{ $notifCount }})</span>
+                    @if($notifPendingExpenses > 0)
+                        <a href="{{ route('finance.expenses.index') }}" class="dropdown-item">
+                            <i class="fas fa-money-bill-wave text-warning mr-2"></i>
+                            {{ $notifPendingExpenses }} pengeluaran menunggu persetujuan
+                            <small class="text-muted d-block ml-4">Klik untuk review</small>
+                        </a>
+                    @endif
+                    @if($notifPendingPurchaseRequests > 0)
+                        <a href="{{ route('purchasing.requests.index', ['status' => 'pending']) }}" class="dropdown-item">
+                            <i class="fas fa-file-invoice text-info mr-2"></i>
+                            {{ $notifPendingPurchaseRequests }} request pembelian menunggu
+                            <small class="text-muted d-block ml-4">Klik untuk review</small>
+                        </a>
+                    @endif
+                    @if($notifLowStock > 0)
+                        <a href="{{ route('inventory.stocks.index') }}" class="dropdown-item">
+                            <i class="fas fa-exclamation-triangle text-danger mr-2"></i>
+                            {{ $notifLowStock }} produk dengan stok menipis
+                            <small class="text-muted d-block ml-4">Klik untuk lihat stok</small>
+                        </a>
+                    @endif
+                    <div class="dropdown-divider"></div>
+                    <a href="{{ route('dashboard') }}" class="dropdown-item text-center text-muted small">
+                        Lihat Semua
+                    </a>
+                </div>
+            </li>
+            @endif
             <li class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle d-flex align-items-center" data-toggle="dropdown" href="#">
                     @if(Auth::user()->image_url)
@@ -286,9 +506,21 @@
                         </a>
                         <ul class="nav nav-treeview">
                             <li class="nav-item">
-                                <a href="{{ route('finance.expenses.index') }}" class="nav-link {{ request()->routeIs('finance.expenses.*') ? 'active' : '' }}">
+                                <a href="{{ route('finance.expenses.index') }}" class="nav-link {{ request()->routeIs('finance.expenses.*') && !request()->routeIs('finance.closings.*') ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Pengeluaran</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('finance.expense-categories.index') }}" class="nav-link {{ request()->routeIs('finance.expense-categories.*') ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Kategori Pengeluaran</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="{{ route('finance.closings.index') }}" class="nav-link {{ request()->routeIs('finance.closings.*') ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Closing Harian</p>
                                 </a>
                             </li>
                         </ul>
@@ -354,6 +586,18 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a href="{{ route('reports.purchase-payments') }}" class="nav-link {{ request()->routeIs('reports.purchase-payments') ? 'active' : '' }}">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Pembayaran PO</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('reports.expenses') }}" class="nav-link {{ request()->routeIs('reports.expenses') ? 'active' : '' }}">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Pengeluaran</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a href="{{ route('reports.sales-targets.index') }}" class="nav-link {{ request()->routeIs('reports.sales-targets.*') ? 'active' : '' }}">
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>Target Penjualan</p>
@@ -363,6 +607,12 @@
                             <a href="{{ route('reports.moving-stock') }}" class="nav-link {{ request()->routeIs('reports.moving-stock') ? 'active' : '' }}">
                                 <i class="far fa-circle nav-icon"></i>
                                 <p>Pergerakan Stok</p>
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ route('reports.cash-flow') }}" class="nav-link {{ request()->routeIs('reports.cash-flow') ? 'active' : '' }}">
+                                <i class="far fa-circle nav-icon"></i>
+                                <p>Arus Kas</p>
                             </a>
                         </li>
                         </ul>
@@ -392,6 +642,12 @@
                                 </a>
                             </li>
                             <li class="nav-item">
+                                <a href="{{ route('settings.roles.index') }}" class="nav-link {{ request()->routeIs('settings.roles.*') ? 'active' : '' }}">
+                                    <i class="far fa-circle nav-icon"></i>
+                                    <p>Role & Permission</p>
+                                </a>
+                            </li>
+                            <li class="nav-item">
                                 <a href="{{ route('settings.gift-cards.index') }}" class="nav-link {{ request()->routeIs('settings.gift-cards.*') ? 'active' : '' }}">
                                     <i class="far fa-circle nav-icon"></i>
                                     <p>Gift Card</p>
@@ -412,18 +668,6 @@
     </aside>
 
     <div class="content-wrapper">
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible">
-                <button type="button" class="close" data-dismiss="alert">&times;</button>
-                <i class="fas fa-check-circle mr-1"></i>{{ session('success') }}
-            </div>
-        @endif
-        @if(session('error'))
-            <div class="alert alert-danger alert-dismissible">
-                <button type="button" class="close" data-dismiss="alert">&times;</button>
-                <i class="fas fa-exclamation-circle mr-1"></i>{{ session('error') }}
-            </div>
-        @endif
         @yield('content')
 
         <!-- Barcode Scanner Modal -->
@@ -435,7 +679,7 @@
                         <button type="button" class="close" data-dismiss="modal">&times;</button>
                     </div>
                     <div class="modal-body">
-                        <div id="scanner" class="mb-2"></div>
+                        <div id="scanner" style="width:100%;min-height:240px;" class="mb-2 bg-dark rounded"></div>
                         <div class="text-center text-muted small mb-2" id="scannerStatus">Arahkan kamera ke barcode</div>
                         <hr>
                         <div class="input-group input-group-sm">
@@ -466,6 +710,90 @@
 <script>
     $.ajaxSetup({ headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') } });
 
+    // Toast Notification System
+    function showToast(message, type, title) {
+        type = type || 'success';
+        title = title || (type === 'success' ? 'Berhasil' : type === 'error' ? 'Gagal' : 'Info');
+        var icon = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle';
+        var bgClass = type === 'success' ? 'bg-success' : type === 'error' ? 'bg-danger' : 'bg-info';
+
+        var toastHtml = '<div class="toast-custom ' + bgClass + ' text-white p-3 d-flex align-items-center justify-content-between">' +
+            '<div><i class="fas ' + icon + ' mr-2"></i><strong>' + title + '</strong><br><small>' + message + '</small></div>' +
+            '<button type="button" class="close text-white ml-3" onclick="this.parentElement.remove()">&times;</button>' +
+            '</div>';
+
+        var $toast = $(toastHtml);
+        $('#toastContainer').append($toast);
+
+        setTimeout(function() {
+            $toast.css('animation', 'slideOutRight 0.3s ease-in forwards');
+            setTimeout(function() { $toast.remove(); }, 300);
+        }, 4000);
+    }
+
+    // Auto-show session flashes as toasts
+    @php
+        $toastSuccess = session('success');
+        $toastError = session('error');
+    @endphp
+    @if($toastSuccess)
+        $(function() { showToast(@json($toastSuccess), 'success'); });
+    @endif
+    @if($toastError)
+        $(function() { showToast(@json($toastError), 'error'); });
+    @endif
+
+    // Loading Overlay
+    function showLoading(text) {
+        text = text || 'Memproses...';
+        $('#loadingOverlay').addClass('active');
+        $('#loadingOverlay .mb-0').text(text);
+    }
+
+    function hideLoading() {
+        $('#loadingOverlay').removeClass('active');
+    }
+
+    // Auto show loading on form submits
+    $(document).on('submit', 'form', function() {
+        var btn = $(this).find('[type="submit"]');
+        if (btn.length && !btn.hasClass('no-loading')) {
+            showLoading();
+        }
+    });
+
+    // Hide loading on AJAX complete
+    $(document).ajaxComplete(function() {
+        hideLoading();
+    });
+
+    // Dark Mode Toggle
+    var darkMode = localStorage.getItem('darkMode') === 'true';
+
+    function applyDarkMode(enabled) {
+        if (enabled) {
+            $('body').addClass('dark-mode');
+            $('#darkModeIcon').removeClass('fa-moon').addClass('fa-sun');
+            localStorage.setItem('darkMode', 'true');
+        } else {
+            $('body').removeClass('dark-mode');
+            $('#darkModeIcon').removeClass('fa-sun').addClass('fa-moon');
+            localStorage.setItem('darkMode', 'false');
+        }
+    }
+
+    $('#darkModeToggle').on('click', function(e) {
+        e.preventDefault();
+        darkMode = !darkMode;
+        applyDarkMode(darkMode);
+    });
+
+    // Apply saved dark mode on load
+    if (darkMode) {
+        applyDarkMode(true);
+    }
+
+    // Confirmation dialog
     document.querySelectorAll('[data-confirm]').forEach(el => {
         el.addEventListener('click', function(e) {
             e.preventDefault();
@@ -502,25 +830,32 @@
     function startScanner() {
         if (scannerRunning) return;
         var el = document.getElementById('scanner');
-        if (!el) return;
-        scannerInstance = new Html5Qrcode("scanner");
+        if (!el) { $('#scannerStatus').text('Elemen scanner tidak ditemukan.'); return; }
         scannerRunning = true;
         $('#scannerStatus').text('Mengakses kamera...');
-        scannerInstance.start(
-            { facingMode: "environment" },
-            { fps: 10, qrbox: { width: 250, height: 150 } },
-            function(decodedText) {
-                $('#scannerStatus').text('Barcode terdeteksi!');
-                stopScanner();
-                lookupBarcode(decodedText);
-            },
-            function(errorMessage) {
-                // ignore scan errors
-            }
-        ).catch(function(err) {
-            $('#scannerStatus').text('Kamera tidak tersedia. Gunakan input manual.');
+        try {
+            scannerInstance = new Html5Qrcode("scanner");
+            scannerInstance.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 250, height: 150 } },
+                function(decodedText) {
+                    $('#scannerStatus').text('Barcode terdeteksi!');
+                    stopScanner();
+                    lookupBarcode(decodedText);
+                },
+                function(errorMessage) {
+                    // ignore scan errors
+                }
+            ).catch(function(err) {
+                console.error('Scanner start error:', err);
+                $('#scannerStatus').text('Kamera tidak tersedia. Gunakan input manual.');
+                scannerRunning = false;
+            });
+        } catch(e) {
+            console.error('Html5Qrcode init error:', e);
+            $('#scannerStatus').text('Gagal memuat scanner. Gunakan input manual.');
             scannerRunning = false;
-        });
+        }
     }
 
     function stopScanner() {
@@ -535,7 +870,7 @@
         if (!barcode || !barcode.trim()) return;
         var code = barcode.trim();
         $('#scannerResult').html('<span class="text-muted">Mencari <strong>' + code + '</strong>...</span>');
-        $.get('{{ route('api.products.barcode', '') }}/' + encodeURIComponent(code), function(product) {
+        $.get('{{ route('api.products.barcode', '') }}' + encodeURIComponent(code), function(product) {
             if (scannerCallback) {
                 scannerCallback(product);
                 $('#scannerModal').modal('hide');

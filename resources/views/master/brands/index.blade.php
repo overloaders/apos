@@ -4,9 +4,14 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h4 class="mb-0 fw-bold">Merek</h4>
-    <button class="btn btn-primary" data-toggle="modal" data-target="#brandModal" onclick="resetForm()">
-        <i class="fas fa-plus me-1"></i>Tambah Merek
-    </button>
+    <div>
+        <a href="{{ route('master.brands.export') }}" class="btn btn-success mr-1">
+            <i class="fas fa-file-excel mr-1"></i>Export Excel
+        </a>
+        <button class="btn btn-primary" data-toggle="modal" data-target="#brandModal" onclick="resetForm()">
+            <i class="fas fa-plus me-1"></i>Tambah Merek
+        </button>
+    </div>
 </div>
 
 <div class="card">
