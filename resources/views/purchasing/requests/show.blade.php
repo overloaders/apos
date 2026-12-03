@@ -34,11 +34,11 @@
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Tanggal</small>
-                <div class="fw-bold">{{ $purchaseRequest->created_at->format('d/m/Y H:i') }}</div>
+                <div class="fw-bold">{{ $purchaseRequest->created_at?->format('d/m/Y H:i') ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Diminta Oleh</small>
-                <div class="fw-bold">{{ $purchaseRequest->requester->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $purchaseRequest->requester?->name ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Status</small>
@@ -54,7 +54,7 @@
             @if($purchaseRequest->approved_by)
             <div class="col-md-3">
                 <small class="text-muted">Disetujui Oleh</small>
-                <div class="fw-bold">{{ $purchaseRequest->approver->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $purchaseRequest->approver?->name ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Disetujui Pada</small>
@@ -90,8 +90,8 @@
                     @forelse($purchaseRequest->items as $item)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td>{{ $item->product->name ?? '-' }}</td>
-                            <td>{{ $item->quantity }} {{ $item->product->unit->symbol ?? '' }}</td>
+                            <td>{{ $item->product?->name ?? '-' }}</td>
+                            <td>{{ $item->quantity }} {{ $item->product?->unit?->symbol ?? '' }}</td>
                             <td>{{ $item->notes ?? '-' }}</td>
                         </tr>
                     @empty

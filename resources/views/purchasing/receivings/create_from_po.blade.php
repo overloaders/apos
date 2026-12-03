@@ -14,15 +14,15 @@
         <div class="row">
             <div class="col-md-4">
                 <small class="text-muted">Supplier</small>
-                <div class="fw-bold">{{ $po->supplier->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $po->supplier?->name ?? '-' }}</div>
             </div>
             <div class="col-md-4">
                 <small class="text-muted">Gudang Tujuan</small>
-                <div class="fw-bold">{{ $po->warehouse->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $po->warehouse?->name ?? '-' }}</div>
             </div>
             <div class="col-md-4">
                 <small class="text-muted">Tanggal Pesan</small>
-                <div class="fw-bold">{{ $po->order_date->format('d/m/Y') }}</div>
+                <div class="fw-bold">{{ $po->order_date?->format('d/m/Y') ?? '-' }}</div>
             </div>
         </div>
     </div>
@@ -57,7 +57,7 @@
                             @endphp
                             <tr>
                                 <td>
-                                    {{ $item->product->name ?? '-' }}
+                                    {{ $item->product?->name ?? '-' }}
                                     <input type="hidden" name="items[{{ $loop->index }}][purchase_order_item_id]" value="{{ $item->id }}">
                                     <input type="hidden" name="items[{{ $loop->index }}][product_id]" value="{{ $item->product_id }}">
                                 </td>

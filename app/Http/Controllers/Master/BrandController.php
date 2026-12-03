@@ -28,7 +28,7 @@ class BrandController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:brands,name' . ($request->id ? ',' . $request->id : ''),
             'description' => 'nullable|string',
         ]);
 
@@ -45,6 +45,17 @@ class BrandController extends Controller
         } else {
             $brand = Brand::create($data);
             app(ActivityLogger::class)->log('created', $brand, 'Membuat merek ' . $brand->name);
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Merek berhasil disimpan.',
+                'brand' => [
+                    'id' => $brand->id,
+                    'name' => $brand->name,
+                ]
+            ]);
         }
 
         return redirect()->route('master.brands.index')

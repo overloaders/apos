@@ -15,7 +15,7 @@
     <div class="row g-3 mb-4">
         <div class="col-md-6">
             <label class="form-label fw-semibold">No. Request</label>
-            <input type="text" class="form-control" value="PR-{{ date('Ymd') . '-' . strtoupper(uniqid()) }}" readonly>
+            <input type="text" class="form-control" value="{{ $nextNumber }}" readonly>
         </div>
         <div class="col-md-6">
             <label class="form-label fw-semibold">Diminta Oleh</label>

@@ -22,7 +22,7 @@
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Supplier</small>
-                <div class="fw-bold">{{ $receiving->supplier->name ?? $receiving->purchaseOrder->supplier->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $receiving->supplier?->name ?? $receiving->purchaseOrder?->supplier?->name ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Status</small>
@@ -56,8 +56,8 @@
                     @forelse($receiving->items as $item)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td>{{ $item->product->name ?? '-' }}</td>
-                            <td>{{ $item->quantity }} {{ $item->product->unit->symbol ?? '' }}</td>
+                            <td>{{ $item->product?->name ?? '-' }}</td>
+                            <td>{{ $item->quantity }} {{ $item->product?->unit?->symbol ?? '' }}</td>
                         </tr>
                     @empty
                         <tr><td colspan="3" class="text-center text-muted py-4">Tidak ada item</td></tr>

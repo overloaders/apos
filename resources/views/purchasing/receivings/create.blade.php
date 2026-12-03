@@ -26,8 +26,8 @@
                     @forelse($orders as $order)
                         <tr>
                             <td><code>{{ $order->code }}</code></td>
-                            <td>{{ $order->order_date->format('d/m/Y') }}</td>
-                            <td>{{ $order->supplier->name ?? '-' }}</td>
+                            <td>{{ $order->order_date?->format('d/m/Y') ?? '-' }}</td>
+                            <td>{{ $order->supplier?->name ?? '-' }}</td>
                             <td>
                                 @switch($order->status)
                                     @case('ordered') <span class="badge badge-primary">Dipesan</span> @break

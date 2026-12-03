@@ -41,9 +41,9 @@
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td><code class="fw-semibold">{{ $ret->code }}</code></td>
-                            <td><code>{{ $ret->purchaseOrder->code ?? '-' }}</code></td>
-                            <td>{{ $ret->supplier->name ?? '-' }}</td>
-                            <td>{{ $ret->return_date->format('d/m/Y') }}</td>
+                            <td><code>{{ $ret->purchaseOrder?->code ?? '-' }}</code></td>
+                            <td>{{ $ret->supplier?->name ?? '-' }}</td>
+                            <td>{{ $ret->return_date?->format('d/m/Y') ?? '-' }}</td>
                             <td class="fw-semibold">Rp {{ number_format($ret->total, 0, ',', '.') }}</td>
                             <td>
                                 @switch($ret->status)

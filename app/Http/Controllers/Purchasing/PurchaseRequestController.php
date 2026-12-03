@@ -8,6 +8,7 @@ use App\Models\PurchaseRequestItem;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 use App\Services\ActivityLogger;
 
 class PurchaseRequestController extends Controller
@@ -32,7 +33,8 @@ class PurchaseRequestController extends Controller
     public function create()
     {
         $products = Product::where('is_active', true)->orderBy('name')->get();
-        return view('purchasing.requests.create', compact('products'));
+        $nextNumber = $this->generateRequestNumber();
+        return view('purchasing.requests.create', compact('products', 'nextNumber'));
     }
 
     public function store(Request $request)
@@ -49,7 +51,7 @@ class PurchaseRequestController extends Controller
 
         try {
             $purchaseRequest = PurchaseRequest::create([
-                'request_number' => 'PR-' . date('Ymd') . '-' . strtoupper(uniqid()),
+                'request_number' => $this->generateRequestNumber(),
                 'requested_by' => auth()->id(),
                 'status' => 'pending',
                 'notes' => $request->notes,
@@ -78,7 +80,7 @@ class PurchaseRequestController extends Controller
 
     public function show(PurchaseRequest $purchaseRequest)
     {
-        $purchaseRequest->load(['requester', 'approver', 'items.product']);
+        $purchaseRequest->load(['requester', 'approver', 'items.product.unit']);
 
         return view('purchasing.requests.show', compact('purchaseRequest'));
     }
@@ -128,5 +130,22 @@ class PurchaseRequestController extends Controller
 
         return redirect()->route('purchasing.requests.index')
             ->with('success', 'Request pembelian berhasil dihapus.');
+    }
+
+    private function generateRequestNumber(): string
+    {
+        $date = Carbon::today()->format('Ymd');
+        $lastToday = PurchaseRequest::whereDate('created_at', Carbon::today())
+            ->orderBy('id', 'desc')
+            ->first();
+
+        $number = 1;
+
+        if ($lastToday && $lastToday->request_number) {
+            $lastNumber = (int) substr($lastToday->request_number, -4);
+            $number = $lastNumber + 1;
+        }
+
+        return 'PR-' . $date . '-' . str_pad($number, 4, '0', STR_PAD_LEFT);
     }
 }

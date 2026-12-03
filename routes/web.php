@@ -39,6 +39,11 @@ Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [LoginController::class, 'login']);
 Route::post('/logout', [LoginController::class, 'logout'])->name('logout');
 
+// Public Manual Book (tanpa login)
+Route::get('/manual', function () {
+    return view('manual.index');
+})->name('manual.index');
+
 // Protected routes
 Route::middleware(['auth'])->group(function () {
 

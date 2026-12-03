@@ -27,7 +27,7 @@ class UnitController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:units,name' . ($request->id ? ',' . $request->id : ''),
             'symbol' => 'nullable|string|max:20',
         ]);
 
@@ -43,6 +43,17 @@ class UnitController extends Controller
         } else {
             $unit = Unit::create($data);
             app(ActivityLogger::class)->log('created', $unit, 'Membuat satuan ' . $unit->name);
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Satuan berhasil disimpan.',
+                'unit' => [
+                    'id' => $unit->id,
+                    'name' => $unit->name,
+                ]
+            ]);
         }
 
         return redirect()->route('master.units.index')

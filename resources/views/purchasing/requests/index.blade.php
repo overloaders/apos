@@ -41,8 +41,8 @@
                         <tr>
                             <td>{{ $loop->iteration }}</td>
                             <td><code class="fw-semibold">{{ $request->request_number }}</code></td>
-                            <td>{{ $request->created_at->format('d/m/Y') }}</td>
-                            <td>{{ $request->requester->name ?? '-' }}</td>
+                            <td>{{ $request->created_at?->format('d/m/Y') ?? '-' }}</td>
+                            <td>{{ $request->requester?->name ?? '-' }}</td>
                             <td>{{ $request->items->sum('quantity') }}</td>
                             <td>
                                 @switch($request->status)

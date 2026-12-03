@@ -42,8 +42,8 @@
                             <td>{{ $loop->iteration }}</td>
                             <td><code class="fw-semibold">{{ $recv->code }}</code></td>
                             <td>{{ $recv->receiving_date?->format('d/m/Y') }}</td>
-                            <td>{{ $recv->purchaseOrder->code ?? '-' }}</td>
-                            <td>{{ $recv->supplier->name ?? $recv->purchaseOrder->supplier->name ?? '-' }}</td>
+                            <td>{{ $recv->purchaseOrder?->code ?? '-' }}</td>
+                            <td>{{ $recv->supplier?->name ?? $recv->purchaseOrder?->supplier?->name ?? '-' }}</td>
                             <td class="fw-semibold">Rp {{ number_format($recv->items->sum('subtotal'), 0, ',', '.') }}</td>
                             <td>
                                 @if($recv->status === 'accepted')

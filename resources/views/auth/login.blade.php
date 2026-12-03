@@ -26,4 +26,13 @@
         <i class="fas fa-sign-in-alt mr-1"></i> Masuk
     </button>
 </form>
+<div class="text-center mt-3">
+    <small class="text-muted">&copy; {{ date('Y') }} POS Supermarket</small>
+</div>
+<hr class="my-3">
+<div class="text-center">
+    <a href="{{ route('manual.index') }}" class="text-decoration-none" style="color:#0d6efd; font-size:0.9rem; font-weight:600;">
+        <i class="fas fa-book mr-1"></i>Baca Panduan Pengguna (Manual Book)
+    </a>
+</div>
 @endsection

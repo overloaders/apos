@@ -30,8 +30,8 @@
                     @forelse($orders ?? [] as $order)
                         <tr>
                             <td><code class="fw-semibold">{{ $order->code }}</code></td>
-                            <td>{{ $order->order_date->format('d/m/Y') }}</td>
-                            <td>{{ $order->supplier->name ?? '-' }}</td>
+                            <td>{{ $order->order_date?->format('d/m/Y') ?? '-' }}</td>
+                            <td>{{ $order->supplier?->name ?? '-' }}</td>
                             <td class="fw-semibold">Rp {{ number_format($order->total, 0, ',', '.') }}</td>
                             <td>
                                 @switch($order->status)

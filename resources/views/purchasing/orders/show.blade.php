@@ -53,11 +53,11 @@
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Tanggal</small>
-                <div class="fw-bold">{{ $order->order_date->format('d/m/Y') }}</div>
+                <div class="fw-bold">{{ $order->order_date?->format('d/m/Y') ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Supplier</small>
-                <div class="fw-bold">{{ $order->supplier->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $order->supplier?->name ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Status</small>
@@ -115,9 +115,9 @@
                         @php $netReceived = $item->received_quantity - ($item->returned_quantity ?? 0); @endphp
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td>{{ $item->product->name ?? '-' }}</td>
-                            <td>{{ $item->quantity }} {{ $item->product->unit->symbol ?? '' }}</td>
-                            <td>{{ $netReceived }} {{ $item->product->unit->symbol ?? '' }}
+                            <td>{{ $item->product?->name ?? '-' }}</td>
+                            <td>{{ $item->quantity }} {{ $item->product?->unit?->symbol ?? '' }}</td>
+                            <td>{{ $netReceived }} {{ $item->product?->unit?->symbol ?? '' }}
                                 @if($item->returned_quantity > 0)
                                     <br><small class="text-danger">(retur {{ $item->returned_quantity }})</small>
                                 @endif

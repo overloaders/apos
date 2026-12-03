@@ -34,7 +34,7 @@ class CategoryController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:255|unique:categories,name' . ($request->id ? ',' . $request->id : ''),
             'description' => 'nullable|string',
         ]);
 
@@ -50,6 +50,17 @@ class CategoryController extends Controller
         } else {
             $category = Category::create($data);
             app(ActivityLogger::class)->log('created', $category, 'Membuat kategori ' . $category->name);
+        }
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Kategori berhasil disimpan.',
+                'category' => [
+                    'id' => $category->id,
+                    'name' => $category->name,
+                ]
+            ]);
         }
 
         return redirect()->route('master.categories.index')

@@ -22,15 +22,15 @@
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Supplier</small>
-                <div class="fw-bold">{{ $return->supplier->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $return->supplier?->name ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Tanggal Retur</small>
-                <div class="fw-bold">{{ $return->return_date->format('d/m/Y') }}</div>
+                <div class="fw-bold">{{ $return->return_date?->format('d/m/Y') ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Gudang</small>
-                <div class="fw-bold">{{ $return->warehouse->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $return->warehouse?->name ?? '-' }}</div>
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Status</small>
@@ -44,7 +44,7 @@
             </div>
             <div class="col-md-3">
                 <small class="text-muted">Kasir</small>
-                <div class="fw-bold">{{ $return->user->name ?? '-' }}</div>
+                <div class="fw-bold">{{ $return->user?->name ?? '-' }}</div>
             </div>
             @if($return->notes)
             <div class="col-12">
@@ -78,8 +78,8 @@
                     @forelse($return->items as $item)
                         <tr>
                             <td>{{ $loop->iteration }}</td>
-                            <td><code>{{ $item->product->barcode ?? '-' }}</code></td>
-                            <td class="fw-semibold">{{ $item->product->name ?? '-' }}</td>
+                            <td><code>{{ $item->product?->barcode ?? '-' }}</code></td>
+                            <td class="fw-semibold">{{ $item->product?->name ?? '-' }}</td>
                             <td class="text-center">{{ $item->quantity }}</td>
                             <td>Rp {{ number_format($item->unit_price, 0, ',', '.') }}</td>
                             <td class="fw-bold">Rp {{ number_format($item->quantity * $item->unit_price, 0, ',', '.') }}</td>
